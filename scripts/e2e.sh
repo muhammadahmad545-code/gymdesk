@@ -199,7 +199,7 @@ scroll_to "Manrope font" >/dev/null
 if is_selected "Manrope font"; then pass "font choice survives a restart"; else fail "font choice survives a restart"; fi
 scroll_to "Reset to default" >/dev/null; tap_text "Reset to default"; sleep 1
 tap_text "Apply"; sleep 2
-scroll_top
+for i in 1 2 3 4 5 6 7 8; do adb shell input swipe $((W/2)) $((H*30/100)) $((W/2)) $((H*80/100)) 200; done; sleep 1
 for i in 1 2 3; do has_text "Gymdesk accent" && break; swipe_up; done
 if is_selected "Gymdesk accent"; then pass "Reset to default returns to the app colour"; else fail "Reset to default returns to the app colour"; fi
 back
