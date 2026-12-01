@@ -254,7 +254,7 @@ class _ReminderQueueScreenState extends State<ReminderQueueScreen> with WidgetsB
 
   Future<void> _open(_QueueItem item, Outreach o) async {
     final app = context.app;
-    final text = fillTemplate(o.templates.text(item.kind), gym: app.gym.value.name, m: item.member, amount: app.money(item.member.fee), days: item.days);
+    final text = fillTemplate(o.templates.text(item.kind), gym: app.gym.value.name, m: item.member, amount: app.money(item.member.member.fee), days: item.days);
     final ok = await attempt(context, () async {
       await Contact.whatsApp(phone: item.member.member.phone, countryCode: app.gym.value.countryCode, message: text);
       return true;
