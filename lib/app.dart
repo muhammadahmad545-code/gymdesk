@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'app_services.dart';
 import 'ui/common.dart';
 import 'ui/gym_setup_screen.dart';
+import 'ui/outreach_screens.dart';
 import 'ui/pin_screens.dart';
 import 'ui/shell.dart';
 
@@ -43,6 +44,8 @@ class _GymdeskAppState extends State<GymdeskApp> with WidgetsBindingObserver {
       _appearance = look;
       s.prefs.addListener(_changed);
       s.lock.addListener(_lockChanged);
+      s.reminders.reportRequests.addListener(_openReport);
+      if (s.reminders.reportRequests.value > 0) _pendingReport = true;
       if (!mounted) return;
       setState(() => _services = s);
       unawaited(s.rescheduleReminders());
@@ -57,7 +60,25 @@ class _GymdeskAppState extends State<GymdeskApp> with WidgetsBindingObserver {
 
   /// Locking closes any open screens, sheets and dialogs so nothing shows above the lock screen.
   void _lockChanged() {
-    if (_services?.lock.locked ?? false) _navigator.currentState?.popUntil((r) => r.isFirst);
+    if (_services?.lock.locked ?? false) {
+      _navigator.currentState?.popUntil((r) => r.isFirst);
+    } else if (_pendingReport) {
+      _openReport();
+    }
+  }
+
+  bool _pendingReport = false;
+
+  /// A tapped daily notification opens today's report, but never above the PIN lock.
+  void _openReport() {
+    final s = _services;
+    final nav = _navigator.currentState;
+    if (s == null || nav == null || s.lock.locked) {
+      _pendingReport = true;
+      return;
+    }
+    _pendingReport = false;
+    nav.push(MaterialPageRoute<void>(builder: (_) => const ReportScreen()));
   }
 
   @override
@@ -66,6 +87,7 @@ class _GymdeskAppState extends State<GymdeskApp> with WidgetsBindingObserver {
     _services?.prefs.removeListener(_changed);
     _appearance?.removeListener(_changed);
     _services?.lock.removeListener(_lockChanged);
+    _services?.reminders.reportRequests.removeListener(_openReport);
     super.dispose();
   }
 

@@ -8,6 +8,7 @@ import '../data/gym_repository.dart';
 import 'backup_screen.dart';
 import 'common.dart';
 import 'expenses_screen.dart';
+import 'outreach_screens.dart';
 import 'pin_screens.dart';
 import 'plans_screen.dart';
 
@@ -71,10 +72,17 @@ class SettingsScreen extends StatelessWidget {
               children: [
                 BListRow(
                   icon: Icons.notifications_none_rounded,
-                  title: 'Fee reminders',
-                  subtitle: 'A daily notification when fees are due or overdue',
+                  title: 'Daily report notification',
+                  subtitle: 'Each day: fees due, overdue and expiring, with a link to the full report',
                   onTap: () => _setFees(app, !prefs.feeReminders),
                   trailing: Switch(value: prefs.feeReminders, onChanged: (v) => _setFees(app, v)),
+                ),
+                BListRow(
+                  icon: Icons.chat_outlined,
+                  title: 'Reminder messages',
+                  subtitle: 'WhatsApp texts (English, Roman Urdu, Urdu) and when reminders go out',
+                  chevron: true,
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TemplatesScreen())),
                 ),
                 BListRow(
                   icon: Icons.backup_outlined,

@@ -259,3 +259,33 @@ shot e2e-update-install
 if adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | grep -qiE "packageinstaller|UnknownApp|ManageAppExternalSources|settings"; then pass "Install update hands over to Android"; else fail "Install update hands over to Android"; fi
 adb shell input keyevent 4; sleep 2
 alive || fail "app died during the update checks"
+
+# --- 2.4: daily report, reminder queue, members at risk and message templates -----------------
+adb shell am force-stop "$PKG"; sleep 2
+launch; sleep 6
+wait_for "Mark attendance" 20
+scroll_tap "Today's report"; sleep 3
+expect "Share report" 10 "daily report opens"
+expect "Pending" 5 "report shows pending payments"
+expect "Collected today" 5 "report shows money collected today"
+shot e2e-9-report
+tap_text "Share report"; sleep 3
+if adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | grep -qiE "chooser|resolver|intentresolver"; then pass "report reaches the share sheet"; else fail "report reaches the share sheet"; fi
+back; back
+scroll_tap "Send reminders"; sleep 3
+if has_text "All caught up" || has_text "on WhatsApp"; then pass "reminder queue opens"; else fail "reminder queue opens"; fi
+shot e2e-9-reminders
+back
+scroll_tap "Members at risk"; sleep 3
+if has_text "Nobody at risk" || has_text "No visit for" || has_text "no visits yet" || has_text "visits in 30 days"; then pass "members at risk opens"; else fail "members at risk opens"; fi
+shot e2e-9-at-risk
+back
+tap_text "Settings"; sleep 2
+scroll_tap "Reminder messages"; sleep 3
+expect "Remind before the due date" 8 "reminder schedule shows"
+tap_text "Roman Urdu"; sleep 2
+expect "yaad-dihani" 8 "Roman Urdu templates show"
+shot e2e-9-templates
+tap_text "English"; sleep 1
+back
+alive || fail "app died during the 2.4 checks"

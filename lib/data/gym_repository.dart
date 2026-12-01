@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
 import '../domain/dates.dart';
+import '../domain/outreach.dart';
 import 'db.dart';
 import 'ids.dart';
 import 'legacy_migration.dart';
@@ -412,6 +414,61 @@ class GymRepository {
       ..groupBy([_db.checkins.day]);
     return {for (final r in await q.get()) r.read(_db.checkins.day)!: r.read(c) ?? 0};
   }
+
+  /// Last check-in day (yyyy-MM-dd) per member.
+  Future<Map<String, String>> lastVisitByMember() async {
+    final last = _db.checkins.day.max();
+    final q = _db.selectOnly(_db.checkins)
+      ..addColumns([_db.checkins.memberId, last])
+      ..groupBy([_db.checkins.memberId]);
+    return {
+      for (final r in await q.get())
+        if (r.read(last) != null) r.read(_db.checkins.memberId)!: r.read(last)!,
+    };
+  }
+
+  /// Check-ins per member since [from] (inclusive).
+  Future<Map<String, int>> visitsByMemberSince(DateTime from) async {
+    final c = _db.checkins.id.count();
+    final q = _db.selectOnly(_db.checkins)
+      ..addColumns([_db.checkins.memberId, c])
+      ..where(_db.checkins.day.isBiggerOrEqualValue(ymd(from)))
+      ..groupBy([_db.checkins.memberId]);
+    return {for (final r in await q.get()) r.read(_db.checkins.memberId)!: r.read(c) ?? 0};
+  }
+
+  // ---------------------------------------------------------------- outreach (reminders, templates)
+  // Kept in the gym's key-value table, so they travel with backups.
+
+  static const kMessageLog = 'outreach.log';
+  static const kSchedule = 'outreach.schedule';
+  static const kTemplates = 'outreach.templates';
+
+  Future<MessageLog> messageLog() async => MessageLog.fromJson(await getKv(kMessageLog));
+
+  /// Records that a message was sent (or marked as sent) to a member.
+  Future<void> recordMessage(String memberId, MessageKind kind, {required String dueRef, DateTime? at}) async {
+    final log = await messageLog();
+    final ids = (await members()).map((m) => m.id).toSet();
+    final next = log.prune(ids).record(memberId, SentMessage(kind: kind, dueRef: dueRef, at: at ?? DateTime.now()));
+    await setKv(kMessageLog, next.toJson());
+  }
+
+  /// Takes back the most recent record for a member (the owner tapped "Not sent").
+  Future<void> forgetLastMessage(String memberId) async {
+    final log = await messageLog();
+    final list = List<SentMessage>.of(log.forMember(memberId))..sort((a, b) => a.at.compareTo(b.at));
+    if (list.isEmpty) return;
+    list.removeLast();
+    final entries = Map<String, List<SentMessage>>.of(log.entries)..[memberId] = list;
+    await setKv(kMessageLog, MessageLog(entries).toJson());
+  }
+
+  Future<ReminderSchedule> reminderSchedule() async => ReminderSchedule.fromJson(await getKv(kSchedule));
+  Future<void> setReminderSchedule(ReminderSchedule s) => setKv(kSchedule, jsonEncode(s.toJson()));
+
+  Future<MessageTemplates> templates() async => MessageTemplates.fromJson(await getKv(kTemplates));
+  Future<void> setTemplates(MessageTemplates t) => setKv(kTemplates, t.toJson());
 
   // ---------------------------------------------------------------- expenses
 

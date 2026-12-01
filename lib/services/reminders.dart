@@ -56,11 +56,16 @@ List<PlannedReminder> planReminders({
         final title = dueToday.isNotEmpty
             ? '${dueToday.length} ${dueToday.length == 1 ? 'fee' : 'fees'} due today'
             : '${overdue.length} overdue ${overdue.length == 1 ? 'fee' : 'fees'}';
+        final expiring = billable.where((m) {
+          final d = daysBetween(day, m.due);
+          return d > 0 && d <= dueSoonDays;
+        }).length;
         final parts = <String>[
           if (dueToday.isNotEmpty) 'Due today: ${_names(dueToday)}',
           if (overdue.isNotEmpty) 'Overdue: ${overdue.length == 1 ? overdue.first.name : '${overdue.length} members'}',
+          if (expiring > 0) 'Expiring this week: $expiring',
         ];
-        out.add(PlannedReminder(id: _feeIdBase + i, when: at, title: title, body: '${parts.join('. ')}.'));
+        out.add(PlannedReminder(id: _feeIdBase + i, when: at, title: title, body: "${parts.join('. ')}. Tap for today's report and reminders."));
       }
     }
 
@@ -91,6 +96,9 @@ class ReminderService {
   final bool platformEnabled;
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
+
+  /// Bumped when the owner taps a daily notification; the app then opens today's report.
+  final reportRequests = ValueNotifier<int>(0);
   bool _running = false;
   bool _again = false;
 
@@ -98,8 +106,18 @@ class ReminderService {
     if (_ready) return true;
     if (!platformEnabled || kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
     tzdata.initializeTimeZones();
-    await _plugin.initialize(const InitializationSettings(android: AndroidInitializationSettings('ic_stat_gym')));
+    await _plugin.initialize(
+      const InitializationSettings(android: AndroidInitializationSettings('ic_stat_gym')),
+      onDidReceiveNotificationResponse: (r) {
+        if (r.payload == 'report') reportRequests.value++;
+      },
+    );
     _ready = true;
+    // Opened from a daily notification while the app was closed.
+    final launch = await _plugin.getNotificationAppLaunchDetails();
+    if (launch?.didNotificationLaunchApp ?? false) {
+      if (launch?.notificationResponse?.payload == 'report') reportRequests.value++;
+    }
     return true;
   }
 
@@ -180,6 +198,7 @@ class ReminderService {
         details,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        payload: r.id < _backupIdBase ? 'report' : null,
       );
     }
   }

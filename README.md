@@ -8,6 +8,14 @@ Everything lives on the phone: no account, no server and no internet needed, exc
 or to download an app update from GitHub.
 
 
+## What's new in 2.4
+
+- **Today's report:** Home → *Today's report* shows active members, expired memberships, fees due today, expiring this week, pending payments, money collected today and this month, check-ins and new members. **Share report** sends it to WhatsApp or any app. The daily notification now carries the same counts and opens the report when tapped.
+- **Send reminders in a few minutes:** Home → *Send reminders* lists everyone who needs a fee reminder today (overdue first). **Send all** opens WhatsApp with the message ready, one member after another; after each one you confirm it was sent. Gymdesk remembers who was reminded, so nobody gets the same reminder twice: one before the due date (1 to 7 days, your choice), one on the day, and every few days while overdue.
+- **Your own messages in English, Roman Urdu or Urdu:** Settings → *Reminder messages*. Edit any text; `{first}`, `{amount}`, `{due}`, `{days}` and others are filled in for each member.
+- **Members at risk:** members who stopped coming (no visit for 10+ days), joined but never came, or barely visit with their fee due this week, each with a one-tap "We miss you" message.
+- Everything stays on the phone and travels with your backups; messages are only sent when you press Send in WhatsApp.
+
 ## What's new in 2.3
 
 - **Updates keep going in the background:** after you tap Update you can leave the app or let the phone sleep; the download continues (with progress in the notification shade) and the app shows **Install update** when you come back. A notification says when it is ready.

@@ -7,11 +7,11 @@ import '../data/db.dart';
 import '../data/gym_repository.dart';
 import '../domain/dates.dart';
 import '../domain/member_view.dart';
-import '../domain/messages.dart';
 import '../services/contact.dart';
 import 'common.dart';
 import 'live.dart';
 import 'member_editor_screen.dart';
+import 'outreach_screens.dart';
 import 'payment_sheet.dart';
 
 class _Detail {
@@ -165,16 +165,9 @@ class MemberDetailScreen extends StatelessWidget {
           Icons.chat_outlined,
           'WhatsApp',
           hasPhone
-              ? () => attempt(
-                    context,
-                    () => Contact.whatsApp(
-                      phone: m.member.phone,
-                      countryCode: app.gym.value.countryCode,
-                      message: m.isBillable && (m.isOverdue || m.isDueSoon)
-                          ? Messages.feeReminder(gym: app.gym.value.name, m: m, amount: app.money(m.member.fee))
-                          : '',
-                    ),
-                  )
+              ? () => m.isBillable && (m.isOverdue || m.isDueSoon)
+                  ? sendMessage(context, m)
+                  : attempt(context, () => Contact.whatsApp(phone: m.member.phone, countryCode: app.gym.value.countryCode, message: ''))
               : null,
         ),
         const SizedBox(width: Gap.sm),

@@ -2,7 +2,7 @@ name: gymdesk
 description: "Gymdesk: offline gym management."
 publish_to: 'none'
 
-version: 2.3.0+23
+version: 2.4.0+24
 
 environment:
   sdk: ^3.12.2

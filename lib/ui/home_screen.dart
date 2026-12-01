@@ -7,16 +7,18 @@ import '../data/db.dart';
 import '../data/gym_repository.dart';
 import '../domain/dates.dart';
 import '../domain/member_view.dart';
-import '../domain/messages.dart';
-import '../services/contact.dart';
+import '../domain/outreach.dart';
 import 'check_in_screen.dart';
 import 'common.dart';
 import 'live.dart';
 import 'member_detail_screen.dart';
 import 'member_editor_screen.dart';
+import 'outreach_screens.dart';
 
 class _HomeData {
-  _HomeData({required this.members, required this.checkins, required this.revenue, required this.payments});
+  _HomeData({required this.members, required this.checkins, required this.revenue, required this.payments, required this.outreach});
+
+  final Outreach outreach;
 
   final List<MemberView> members;
   final List<Checkin> checkins;
@@ -48,6 +50,7 @@ class HomeScreen extends StatelessWidget {
       checkins: checkins,
       revenue: pays.fold<double>(0, (sum, p) => sum + p.amount),
       payments: pays.length,
+      outreach: await Outreach.load(repo),
     );
   }
 
@@ -71,6 +74,7 @@ class HomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: Gap.md),
             _tiles(context, d),
+            if (d.members.isNotEmpty) _today(context, d),
             if (d.members.isEmpty)
               BEmptyState(
                 icon: Icons.person_add_alt_1_rounded,
@@ -153,6 +157,46 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  /// The owner's daily to-do: the report, reminders waiting to go out and members at risk.
+  Widget _today(BuildContext context, _HomeData d) {
+    final p = context.basalt;
+    final o = d.outreach;
+    void push(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
+    final pending = [...d.overdue, ...d.members.where((m) => m.isDueToday)].fold<double>(0, (s, m) => s + m.member.fee);
+    return Padding(
+      padding: const EdgeInsets.only(top: Gap.md),
+      child: BGroup(
+        title: 'Today',
+        children: [
+          BListRow(
+            icon: Icons.summarize_outlined,
+            iconColor: p.accent,
+            title: "Today's report",
+            subtitle: '${d.members.where((m) => m.isBillable).length} active · ${d.overdue.length} expired · ${context.app.money(pending)} pending',
+            chevron: true,
+            onTap: () => push(const ReportScreen()),
+          ),
+          BListRow(
+            icon: Icons.send_rounded,
+            iconColor: o.queue.isEmpty ? p.success : p.warning,
+            title: 'Send reminders',
+            subtitle: o.queue.isEmpty ? 'All caught up' : '${o.queue.length} ${o.queue.length == 1 ? 'member' : 'members'} to remind today',
+            chevron: true,
+            onTap: () => push(const ReminderQueueScreen()),
+          ),
+          BListRow(
+            icon: Icons.trending_down_rounded,
+            iconColor: o.atRisk.isEmpty ? p.success : p.danger,
+            title: 'Members at risk',
+            subtitle: o.atRisk.isEmpty ? 'Everyone visited recently' : '${o.atRisk.length} stopped coming or may not renew',
+            chevron: true,
+            onTap: () => push(const ReminderQueueScreen(winBack: true)),
+          ),
+        ],
+      ),
+    );
+  }
+
   List<Widget> _memberSection(BuildContext context, String title, List<MemberView> list, MemberFilter filter) {
     final app = context.app;
     return [
@@ -175,14 +219,7 @@ class HomeScreen extends StatelessWidget {
               trailing: IconButton(
                 tooltip: 'Remind ${m.name} on WhatsApp',
                 icon: const Icon(Icons.chat_outlined),
-                onPressed: () => attempt(
-                  context,
-                  () => Contact.whatsApp(
-                    phone: m.member.phone,
-                    countryCode: app.gym.value.countryCode,
-                    message: Messages.feeReminder(gym: app.gym.value.name, m: m, amount: app.money(m.member.fee)),
-                  ),
-                ),
+                onPressed: () => sendMessage(context, m),
               ),
             ),
         ],
@@ -191,7 +228,6 @@ class HomeScreen extends StatelessWidget {
   }
 
   List<Widget> _birthdays(BuildContext context, List<MemberView> list) {
-    final app = context.app;
     return [
       const BSectionTitle('Birthdays this week'),
       BGroup(
@@ -207,14 +243,7 @@ class HomeScreen extends StatelessWidget {
                 trailing: IconButton(
                   tooltip: 'Wish ${m.name} on WhatsApp',
                   icon: const Icon(Icons.chat_outlined),
-                  onPressed: () => attempt(
-                    context,
-                    () => Contact.whatsApp(
-                      phone: m.member.phone,
-                      countryCode: app.gym.value.countryCode,
-                      message: Messages.birthday(gym: app.gym.value.name, member: m.name),
-                    ),
-                  ),
+                  onPressed: () => sendMessage(context, m, kind: MessageKind.birthday),
                 ),
               );
             }(),
