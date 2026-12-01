@@ -134,16 +134,16 @@ class ReportScreen extends StatelessWidget {
             ]),
             const SizedBox(height: Gap.md),
             Row(children: [
-              Expanded(child: BStatTile(label: 'Pending', value: app.money(r.pendingAmount), hint: 'overdue + due today', icon: Icons.hourglass_bottom_rounded, color: p.warning)),
+              Expanded(child: BStatTile(label: 'Pending', value: app.money(r.pendingAmount), hint: 'unpaid fees', icon: Icons.hourglass_bottom_rounded, color: p.warning)),
               const SizedBox(width: Gap.md),
-              Expanded(child: BStatTile(label: 'Collected today', value: app.money(r.collectedToday), hint: '${r.paymentsToday} ${r.paymentsToday == 1 ? 'payment' : 'payments'}', icon: Icons.payments_outlined, color: p.success)),
+              Expanded(child: BStatTile(label: 'Today', value: app.money(r.collectedToday), hint: 'collected · ${r.paymentsToday} paid', icon: Icons.payments_outlined, color: p.success)),
             ]),
             const SizedBox(height: Gap.md),
             BGroup(children: [
               BListRow(icon: Icons.event_rounded, title: 'Expiring this week', trailing: Text('${r.expiringThisWeek.length}', style: BasaltType.bodyStrong.copyWith(color: p.text))),
               BListRow(icon: Icons.today_rounded, title: 'Due today', trailing: Text('${r.dueToday.length}', style: BasaltType.bodyStrong.copyWith(color: p.text))),
               BListRow(icon: Icons.how_to_reg_rounded, title: 'Check-ins today', trailing: Text('${r.checkinsToday}', style: BasaltType.bodyStrong.copyWith(color: p.text))),
-              BListRow(icon: Icons.account_balance_wallet_outlined, title: 'Collected this month', trailing: Text(app.money(r.collectedMonth), style: BasaltType.bodyStrong.copyWith(color: p.text))),
+              BListRow(icon: Icons.account_balance_wallet_outlined, title: 'This month', trailing: Text(app.money(r.collectedMonth), style: BasaltType.bodyStrong.copyWith(color: p.text))),
               BListRow(icon: Icons.person_add_alt_rounded, title: 'New members this month', trailing: Text('${r.newThisMonth}', style: BasaltType.bodyStrong.copyWith(color: p.text))),
             ]),
             if (o.queue.isNotEmpty || o.atRisk.isNotEmpty) ...[

@@ -267,7 +267,7 @@ wait_for "Mark attendance" 20
 scroll_tap "Today's report"; sleep 3
 expect "Share report" 10 "daily report opens"
 expect "Pending" 5 "report shows pending payments"
-expect "Collected today" 5 "report shows money collected today"
+expect "collected" 5 "report shows money collected today"
 shot e2e-9-report
 tap_text "Share report"; sleep 3
 if adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | grep -qiE "chooser|resolver|intentresolver"; then pass "report reaches the share sheet"; else fail "report reaches the share sheet"; fi
