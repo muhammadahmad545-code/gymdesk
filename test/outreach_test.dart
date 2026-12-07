@@ -196,10 +196,10 @@ void main() {
       m: m,
       amount: 'Rs 2,000',
     );
-    expect(text, contains('⁦Muhammad Ahmad Khan⁩'));
-    expect(text, contains('⁦Rs 2,000⁩'));
-    expect(text, contains('⁦Mr. Gym⁩'));
-    expect(text, contains('⁦#7⁩'));
+    expect(text, contains('\u2066Muhammad Ahmad Khan\u2069'));
+    expect(text, contains('\u2066Rs 2,000\u2069'));
+    expect(text, contains('\u2066Mr. Gym\u2069'));
+    expect(text, contains('\u2066#7\u2069'));
     expect(text, contains('3 دسمبر 2026'));
     expect(text, isNot(contains('Dec')));
     // English templates are left exactly as they are.
