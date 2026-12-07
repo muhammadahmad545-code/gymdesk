@@ -14,6 +14,9 @@ part 'db.g.dart';
 @TableIndex(name: 'members_next_due_idx', columns: {#nextDue})
 class Members extends Table {
   TextColumn get id => text()();
+
+  /// Short member number shown as #12, so members with the same name can be told apart.
+  IntColumn get code => integer().withDefault(const Constant(0))();
   TextColumn get name => text()();
   TextColumn get phone => text().withDefault(const Constant(''))();
   TextColumn get notes => text().withDefault(const Constant(''))();
@@ -128,9 +131,10 @@ class AppDatabase extends _$AppDatabase {
 
   static const fileName = 'mr_gym.sqlite';
 
-  /// Version 4 was the multi-location 1.x schema; 5 is the single-gym 2.0 schema; 6 adds expenses.
+  /// Version 4 was the multi-location 1.x schema; 5 is the single-gym 2.0 schema; 6 adds expenses;
+  /// 7 adds member numbers.
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -139,12 +143,26 @@ class AppDatabase extends _$AppDatabase {
           // The legacy migration ends with createAll(), which already includes expenses.
           if (from < 5) {
             await migrateLegacyDatabase(this, m);
-          } else if (from < 6) {
-            await m.createTable(expenses);
-            await m.createIndex(Index('expenses_day_idx', 'CREATE INDEX IF NOT EXISTS expenses_day_idx ON expenses (day)'));
+          } else {
+            if (from < 6) {
+              await m.createTable(expenses);
+              await m.createIndex(Index('expenses_day_idx', 'CREATE INDEX IF NOT EXISTS expenses_day_idx ON expenses (day)'));
+            }
+            if (from < 7) await m.addColumn(members, members.code);
           }
+          if (from < 7) await assignMemberCodes();
         },
       );
+
+  /// Gives every member without a number the next one, oldest member first (#1, #2, …).
+  Future<void> assignMemberCodes() async {
+    final rows = await (select(members)..orderBy([(t) => OrderingTerm(expression: t.createdAt), (t) => OrderingTerm(expression: t.name)])).get();
+    var next = rows.fold<int>(0, (m, r) => r.code > m ? r.code : m);
+    for (final r in rows.where((r) => r.code <= 0)) {
+      next++;
+      await (update(members)..where((t) => t.id.equals(r.id))).write(MembersCompanion(code: Value(next)));
+    }
+  }
 
   static Future<String> defaultPath() async {
     final dir = await getApplicationDocumentsDirectory();

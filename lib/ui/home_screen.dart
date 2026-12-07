@@ -213,7 +213,7 @@ class HomeScreen extends StatelessWidget {
           for (final m in list.take(5))
             BListRow(
               leading: Avatar(m.name, size: 36, color: statusColor(context, m)),
-              title: m.name,
+              title: m.nameWithId,
               subtitle: '${m.statusLine} · ${app.money(m.member.fee)}',
               onTap: () => openMember(context, m.id),
               trailing: IconButton(

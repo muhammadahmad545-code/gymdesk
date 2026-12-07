@@ -31,6 +31,16 @@ class MemberView {
 
   String get id => member.id;
   String get name => member.name;
+
+  /// The member number shown to people, e.g. "#12".
+  String get idLabel => member.code > 0 ? '#${member.code}' : '';
+
+  /// Name with the member number, for lists and messages: "Ali Khan #12".
+  String get nameWithId => idLabel.isEmpty ? name : '$name $idLabel';
+  DateTime get joined => tryParseYmd(member.joinedOn) ?? due;
+
+  /// No fee has ever been paid: the first fee is still on (or before) the joining day.
+  bool get neverPaid => !due.isAfter(joined);
   bool get isInactive => member.status != 'active';
   bool get isFrozen => !isInactive && member.frozenSince != null;
 
@@ -56,6 +66,9 @@ class MemberView {
   bool matchesQuery(String q) {
     final query = q.trim().toLowerCase();
     if (query.isEmpty) return true;
+    // "#12" or just "12": the member number.
+    final number = RegExp(r'^#?(\d{1,5})$').firstMatch(query);
+    if (number != null && member.code == int.parse(number.group(1)!)) return true;
     if (member.name.toLowerCase().contains(query)) return true;
     final digits = query.replaceAll(RegExp(r'\D'), '');
     return digits.length >= 3 && member.phone.replaceAll(RegExp(r'\D'), '').contains(digits);
@@ -66,10 +79,17 @@ class MemberView {
     if (isInactive) return 'Inactive';
     if (isFrozen) return 'Frozen since ${shortDate(frozenSince ?? today)}';
     final d = daysUntilDue;
-    if (d < 0) return 'Overdue by ${-d} ${-d == 1 ? 'day' : 'days'}';
+    final days = '${d.abs()} ${d.abs() == 1 ? 'day' : 'days'}';
+    if (neverPaid) {
+      if (d < 0) return 'No payment yet · first fee overdue by $days';
+      if (d == 0) return 'No payment yet · first fee due today';
+      if (d == 1) return 'First fee due tomorrow';
+      return 'First fee due ${d <= dueSoonDays ? 'in $days' : shortDate(due)}';
+    }
+    if (d < 0) return 'Overdue by $days';
     if (d == 0) return 'Due today';
     if (d == 1) return 'Due tomorrow';
-    if (d <= dueSoonDays) return 'Due in $d days';
+    if (d <= dueSoonDays) return 'Due in $days';
     return 'Paid until ${shortDate(paidUntil)}';
   }
 
@@ -78,7 +98,7 @@ class MemberView {
     if (isFrozen) return 'Frozen';
     if (isOverdue) return 'Overdue';
     if (isDueSoon) return 'Due';
-    return 'Paid';
+    return neverPaid ? 'Unpaid' : 'Paid';
   }
 }
 

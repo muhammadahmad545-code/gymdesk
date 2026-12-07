@@ -9,6 +9,7 @@ final now = DateTime(2026, 11, 30, 10);
 MemberView member(String id, {required DateTime due, String phone = '03001234567', String status = 'active', String? frozen, String joined = '2026-01-01', double fee = 3000}) => MemberView(
       Member(
         id: id,
+        code: 7,
         name: '$id Khan',
         phone: phone,
         notes: '',
@@ -115,7 +116,7 @@ void main() {
     test('every language has every message, edits are saved and reset', () {
       for (final l in TemplateLanguage.values) {
         for (final k in MessageKind.values) {
-          expect(MessageTemplates.defaultText(k, l), contains('{first}'));
+          expect(MessageTemplates.defaultText(k, l), contains('{name}'));
         }
       }
       var t = const MessageTemplates().withLanguage(TemplateLanguage.romanUrdu);
@@ -161,5 +162,48 @@ void main() {
     expect(text, contains('Collected today: Rs 6000 (2 payments)'));
     expect(text, contains('• a Khan: overdue by 10 days (Rs 3000)'));
     expect(text, contains('Members at risk: 3'));
+  });
+
+  group('member numbers and unpaid members', () {
+    test('a new member who has not paid is not shown as paid', () {
+      final fresh = member('new', due: DateTime(2026, 11, 30), joined: '2026-11-30');
+      expect(fresh.neverPaid, isTrue);
+      expect(fresh.statusLine, 'No payment yet · first fee due today');
+      final later = member('later', due: DateTime(2026, 12, 20), joined: '2026-12-20');
+      expect(later.statusLine, 'First fee due 20 Dec');
+      expect(later.badge, 'Unpaid');
+      final paid = member('paid', due: DateTime(2026, 12, 20), joined: '2026-10-20');
+      expect(paid.neverPaid, isFalse);
+      expect(paid.statusLine, 'Paid until 19 Dec');
+    });
+
+    test('members can be found by their number', () {
+      final m = member('Ali', due: DateTime(2026, 12, 20));
+      expect(m.idLabel, '#7');
+      expect(m.nameWithId, 'Ali Khan #7');
+      expect(m.matchesQuery('#7'), isTrue);
+      expect(m.matchesQuery('7'), isTrue);
+      expect(m.matchesQuery('#8'), isFalse);
+      expect(m.matchesQuery('ali'), isTrue);
+    });
+  });
+
+  test('Urdu messages keep English names, amounts and the gym name in the right place', () {
+    final m = member('Muhammad Ahmad', due: DateTime(2026, 12, 3));
+    final text = fillTemplate(
+      MessageTemplates.defaultText(MessageKind.overdue, TemplateLanguage.urdu),
+      gym: 'Mr. Gym',
+      m: m,
+      amount: 'Rs 2,000',
+    );
+    expect(text, contains('⁦Muhammad Ahmad Khan⁩'));
+    expect(text, contains('⁦Rs 2,000⁩'));
+    expect(text, contains('⁦Mr. Gym⁩'));
+    expect(text, contains('⁦#7⁩'));
+    expect(text, contains('3 دسمبر 2026'));
+    expect(text, isNot(contains('Dec')));
+    // English templates are left exactly as they are.
+    final en = fillTemplate('Hi {name} {id}', gym: 'Mr. Gym', m: m, amount: 'Rs 2,000');
+    expect(en, 'Hi Muhammad Ahmad Khan #7');
   });
 }

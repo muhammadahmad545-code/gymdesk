@@ -34,7 +34,7 @@ Future<void> sendReceipt(BuildContext context, AppServices app, Member member, P
         countryCode: app.gym.value.countryCode,
         message: Messages.receipt(
           gym: app.gym.value.name,
-          member: member.name,
+          member: member.code > 0 ? '${member.name} (#${member.code})' : member.name,
           amount: app.money(payment.amount),
           paidAt: payment.paidAt,
           periodStart: parseYmd(payment.periodStart),
@@ -76,6 +76,11 @@ class _PaymentFormState extends State<_PaymentForm> {
     _note.dispose();
     super.dispose();
   }
+
+  void _setMonths(int months) => setState(() {
+        _months = months;
+        if (!_amountEdited) _amount.text = amountText(_priceFor(months));
+      });
 
   DateTime get _start => _fromToday ? today() : m.due;
   DateTime get _end => addMonths(_start, _months, anchorDay: _fromToday ? today().day : m.member.cycleDay);
@@ -125,11 +130,30 @@ class _PaymentFormState extends State<_PaymentForm> {
               BChip(
                 label: monthsLabel(months),
                 selected: _months == months,
-                onTap: () => setState(() {
-                  _months = months;
-                  if (!_amountEdited) _amount.text = amountText(_priceFor(months));
-                }),
+                onTap: () => _setMonths(months),
               ),
+          ],
+        ),
+        // Any number of months, not only the common ones.
+        Row(
+          children: [
+            IconButton(
+              tooltip: 'One month less',
+              onPressed: _months > 1 ? () => _setMonths(_months - 1) : null,
+              icon: const Icon(Icons.remove_circle_outline_rounded),
+            ),
+            Expanded(
+              child: Text(
+                monthsLabel(_months),
+                textAlign: TextAlign.center,
+                style: BasaltType.bodyStrong.copyWith(color: context.basalt.text),
+              ),
+            ),
+            IconButton(
+              tooltip: 'One month more',
+              onPressed: _months < 36 ? () => _setMonths(_months + 1) : null,
+              icon: const Icon(Icons.add_circle_outline_rounded),
+            ),
           ],
         ),
         if (showStart) ...[

@@ -24,9 +24,10 @@ abstract final class CsvExport {
   static String _rows(List<List<Object?>> rows) => '${rows.map((r) => r.map(_cell).join(',')).join('\r\n')}\r\n';
 
   static String members(List<MemberView> members, Map<String, String> planNames) => _rows([
-        ['Name', 'Phone', 'Status', 'Plan', 'Fee', 'Months per payment', 'Joined', 'Next due', 'Birthday', 'Notes'],
+        ['Member no.', 'Name', 'Phone', 'Status', 'Plan', 'Fee', 'Months per payment', 'Joined', 'Next due', 'Birthday', 'Notes'],
         for (final m in members)
           [
+            m.member.code,
             m.name,
             m.member.phone,
             m.badge,

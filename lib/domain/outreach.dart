@@ -224,8 +224,9 @@ extension TemplateLanguageLabel on TemplateLanguage {
 
 /// Placeholders the owner can use in a template.
 const templatePlaceholders = <String, String>{
-  '{first}': 'First name',
   '{name}': 'Full name',
+  '{id}': 'Member number (#12)',
+  '{first}': 'First name',
   '{gym}': 'Gym name',
   '{amount}': 'Fee amount',
   '{due}': 'Due date',
@@ -235,25 +236,25 @@ const templatePlaceholders = <String, String>{
 
 const _defaults = <TemplateLanguage, Map<MessageKind, String>>{
   TemplateLanguage.english: {
-    MessageKind.before: 'Assalam-o-Alaikum {first},\n\nA friendly reminder from {gym}: your fee of {amount} is due on {due} ({days} days from now).\n\nThank you,\n{gym}',
-    MessageKind.dueDay: 'Assalam-o-Alaikum {first},\n\nA friendly reminder from {gym}: your fee of {amount} is due today.\n\nThank you,\n{gym}',
-    MessageKind.overdue: 'Assalam-o-Alaikum {first},\n\nA friendly reminder from {gym}: your fee of {amount} was due on {due}. Please clear it at your next visit.\n\nThank you,\n{gym}',
-    MessageKind.winBack: 'Assalam-o-Alaikum {first},\n\nWe have not seen you at {gym} for {days} days. Everything okay? Your spot is waiting, come back and keep up the good work!\n\n{gym}',
-    MessageKind.birthday: 'Happy birthday {first}! Wishing you a great year ahead from all of us at {gym}.',
+    MessageKind.before: 'Assalam-o-Alaikum {name} (member {id}),\n\nA friendly reminder from {gym}: your fee of {amount} is due on {due} ({days} days from now).\n\nThank you,\n{gym}',
+    MessageKind.dueDay: 'Assalam-o-Alaikum {name} (member {id}),\n\nA friendly reminder from {gym}: your fee of {amount} is due today.\n\nThank you,\n{gym}',
+    MessageKind.overdue: 'Assalam-o-Alaikum {name} (member {id}),\n\nA friendly reminder from {gym}: your fee of {amount} was due on {due}. Please clear it at your next visit.\n\nThank you,\n{gym}',
+    MessageKind.winBack: 'Assalam-o-Alaikum {name} (member {id}),\n\nWe have not seen you at {gym} for {days} days. Everything okay? Your spot is waiting, come back and keep up the good work!\n\n{gym}',
+    MessageKind.birthday: 'Happy birthday {name}! Wishing you a great year ahead from all of us at {gym}.',
   },
   TemplateLanguage.romanUrdu: {
-    MessageKind.before: 'Assalam-o-Alaikum {first},\n\n{gym} ki taraf se yaad-dihani: aap ki fee {amount} {due} ko due hai ({days} din baqi).\n\nShukriya,\n{gym}',
-    MessageKind.dueDay: 'Assalam-o-Alaikum {first},\n\n{gym} ki taraf se yaad-dihani: aap ki fee {amount} aaj due hai.\n\nShukriya,\n{gym}',
-    MessageKind.overdue: 'Assalam-o-Alaikum {first},\n\n{gym} ki taraf se yaad-dihani: aap ki fee {amount} {due} ko due thi. Baraye meherbani agli visit par ada kar dein.\n\nShukriya,\n{gym}',
-    MessageKind.winBack: 'Assalam-o-Alaikum {first},\n\nAap {days} din se {gym} nahi aaye. Sab khairiyat hai? Hum aap ka intezar kar rahe hain!\n\n{gym}',
-    MessageKind.birthday: 'Saalgirah mubarak {first}! {gym} ki poori team ki taraf se dher saari duaein.',
+    MessageKind.before: 'Assalam-o-Alaikum {name} (member {id}),\n\n{gym} ki taraf se yaad-dihani: aap ki fee {amount} {due} ko due hai ({days} din baqi).\n\nShukriya,\n{gym}',
+    MessageKind.dueDay: 'Assalam-o-Alaikum {name} (member {id}),\n\n{gym} ki taraf se yaad-dihani: aap ki fee {amount} aaj due hai.\n\nShukriya,\n{gym}',
+    MessageKind.overdue: 'Assalam-o-Alaikum {name} (member {id}),\n\n{gym} ki taraf se yaad-dihani: aap ki fee {amount} {due} ko due thi. Baraye meherbani agli visit par ada kar dein.\n\nShukriya,\n{gym}',
+    MessageKind.winBack: 'Assalam-o-Alaikum {name} (member {id}),\n\nAap {days} din se {gym} nahi aaye. Sab khairiyat hai? Hum aap ka intezar kar rahe hain!\n\n{gym}',
+    MessageKind.birthday: 'Saalgirah mubarak {name}! {gym} ki poori team ki taraf se dher saari duaein.',
   },
   TemplateLanguage.urdu: {
-    MessageKind.before: 'السلام علیکم {first}،\n\n{gym} کی طرف سے یاد دہانی: آپ کی فیس {amount} مورخہ {due} کو واجب الادا ہے ({days} دن باقی)۔\n\nشکریہ،\n{gym}',
-    MessageKind.dueDay: 'السلام علیکم {first}،\n\n{gym} کی طرف سے یاد دہانی: آپ کی فیس {amount} آج واجب الادا ہے۔\n\nشکریہ،\n{gym}',
-    MessageKind.overdue: 'السلام علیکم {first}،\n\n{gym} کی طرف سے یاد دہانی: آپ کی فیس {amount} مورخہ {due} کو واجب الادا تھی۔ براہ کرم اگلی آمد پر ادا کر دیں۔\n\nشکریہ،\n{gym}',
-    MessageKind.winBack: 'السلام علیکم {first}،\n\nآپ {days} دن سے {gym} نہیں آئے۔ سب خیریت ہے؟ ہم آپ کا انتظار کر رہے ہیں!\n\n{gym}',
-    MessageKind.birthday: 'سالگرہ مبارک {first}! {gym} کی پوری ٹیم کی طرف سے نیک تمنائیں۔',
+    MessageKind.before: 'السلام علیکم {name} (ممبر نمبر {id})،\n\n{gym} کی طرف سے یاد دہانی: آپ کی فیس {amount} مورخہ {due} کو واجب الادا ہے ({days} دن باقی)۔\n\nشکریہ،\n{gym}',
+    MessageKind.dueDay: 'السلام علیکم {name} (ممبر نمبر {id})،\n\n{gym} کی طرف سے یاد دہانی: آپ کی فیس {amount} آج واجب الادا ہے۔\n\nشکریہ،\n{gym}',
+    MessageKind.overdue: 'السلام علیکم {name} (ممبر نمبر {id})،\n\n{gym} کی طرف سے یاد دہانی: آپ کی فیس {amount} مورخہ {due} کو واجب الادا تھی۔ براہ کرم اگلی آمد پر ادا کر دیں۔\n\nشکریہ،\n{gym}',
+    MessageKind.winBack: 'السلام علیکم {name} (ممبر نمبر {id})،\n\nآپ {days} دن سے {gym} نہیں آئے۔ سب خیریت ہے؟ ہم آپ کا انتظار کر رہے ہیں!\n\n{gym}',
+    MessageKind.birthday: 'سالگرہ مبارک {name}! {gym} کی پوری ٹیم کی طرف سے نیک تمنائیں۔',
   },
 };
 
@@ -322,18 +323,32 @@ class MessageTemplates {
   }
 }
 
-/// Fills a template's placeholders. Unknown placeholders are left as they are.
+const _urduMonths = ['جنوری', 'فروری', 'مارچ', 'اپریل', 'مئی', 'جون', 'جولائی', 'اگست', 'ستمبر', 'اکتوبر', 'نومبر', 'دسمبر'];
+
+/// True when the text is written right to left (Urdu, Arabic script).
+bool isRightToLeft(String text) => RegExp(r'[\u0600-\u06FF\u0750-\u077F]').hasMatch(text);
+
+/// Wraps left-to-right words (an English name, "Rs 2,000", "Mr. Gym") so they sit correctly inside
+/// right-to-left text instead of flipping the sentence around them (Unicode directional isolates).
+String isolateLtr(String value) => isRightToLeft(value) ? value : '\u2066$value\u2069';
+
+/// Fills a template's placeholders. Unknown placeholders are left as they are. In an Urdu template
+/// the date uses Urdu month names and English words are isolated so the sentence reads correctly.
 String fillTemplate(String template, {required String gym, required MemberView m, required String amount, int? days}) {
+  final rtl = isRightToLeft(template);
+  String v(String s) => rtl ? isolateLtr(s) : s;
   final first = m.name.trim().split(RegExp(r'\s+')).first;
   final d = days ?? (m.daysUntilDue < 0 ? -m.daysUntilDue : m.daysUntilDue);
+  final due = rtl ? '${m.due.day} ${_urduMonths[m.due.month - 1]} ${m.due.year}' : longDate(m.due);
   return template
-      .replaceAll('{first}', first)
-      .replaceAll('{name}', m.name.trim())
-      .replaceAll('{gym}', gym)
-      .replaceAll('{amount}', amount)
-      .replaceAll('{due}', longDate(m.due))
+      .replaceAll('{first}', v(first))
+      .replaceAll('{name}', v(m.name.trim()))
+      .replaceAll('{id}', v(m.idLabel.isEmpty ? '-' : m.idLabel))
+      .replaceAll('{gym}', v(gym))
+      .replaceAll('{amount}', v(amount))
+      .replaceAll('{due}', due)
       .replaceAll('{days}', '$d')
-      .replaceAll('{plan}', monthsLabel(m.member.planMonths));
+      .replaceAll('{plan}', v(monthsLabel(m.member.planMonths)));
 }
 
 // =============================================================================================

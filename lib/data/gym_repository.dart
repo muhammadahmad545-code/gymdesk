@@ -170,9 +170,12 @@ class GymRepository {
     final end = addMonths(joined, planMonths);
     final now = DateTime.now();
     await _db.transaction(() async {
+      final maxCode = _db.members.code.max();
+      final top = await (_db.selectOnly(_db.members)..addColumns([maxCode])).getSingle();
       await _db.into(_db.members).insert(
             MembersCompanion.insert(
               id: id,
+              code: Value((top.read(maxCode) ?? 0) + 1),
               name: name.trim(),
               phone: Value(_cleanPhone(phone)),
               notes: Value(notes.trim()),

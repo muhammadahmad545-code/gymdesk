@@ -59,10 +59,16 @@ tap_class EditText 0; type_text "zzz"; hide_keyboard
 expect_not "Test Member" 1 "search with no match hides the member"
 tap_class EditText 0; clear_field; type_text "0300123"; hide_keyboard
 expect "Test Member" 5 "search by phone number finds the member"
+tap_class EditText 0; clear_field; type_text "1"; hide_keyboard
+expect "Test Member #1" 5 "search by member number finds the member"
+tap_class EditText 0; clear_field; hide_keyboard
 
 # --- Member detail: attendance and payment ---------------------------------------------------
-tap_text "Test Member"; sleep 3
+tap_contains "Test Member"; sleep 3
 expect "No payments recorded yet" 10 "member detail opens with no payments"
+expect "Member #1" 5 "the member has a number"
+expect "No payment yet" 5 "an unpaid new member is not shown as paid until yesterday"
+shot e2e-3a-unpaid-member
 tap_text "Check in"; sleep 3
 expect "Checked in today" 8 "attendance is marked"
 tap_first "Record payment"; sleep 2
@@ -87,6 +93,8 @@ tap_text "Mark attendance"; sleep 3
 expect "1 checked in today" 8 "attendance screen shows today's count"
 tap_contains "Test Member"; sleep 2
 expect "already checked in today" 5 "a second check-in on the same day is refused"
+sleep 7
+expect_not "already checked in today" 1 "the Undo message leaves by itself after a few seconds"
 back; sleep 1; back; sleep 1
 
 # --- Everything persists after a relaunch --------------------------------------------------------
@@ -97,7 +105,7 @@ expect "Check-ins 1" 10 "check-in persists after relaunch"
 expect "Revenue Rs 3,000" 5 "payment persists after relaunch"
 tap_text "Members"; sleep 2
 expect "Test Member" 10 "member persists after relaunch"
-tap_text "Test Member"; sleep 3
+tap_contains "Test Member"; sleep 3
 expect "Checked in today" 8 "attendance persists on the member"
 expect_not "No payments recorded yet" 1 "payment log persists"
 back; sleep 1
@@ -289,3 +297,33 @@ shot e2e-9-templates
 tap_text "English"; sleep 1
 back
 alive || fail "app died during the 2.4 checks"
+
+# --- 2.5: reminders by SMS, sent automatically ---------------------------------------------------
+adb shell pm grant "$PKG" android.permission.SEND_SMS >/dev/null 2>&1
+adb shell am force-stop "$PKG"; sleep 2
+launch; sleep 6
+wait_for "Mark attendance" 20
+tap_text "Members"; sleep 2
+tap_text "Add member"; sleep 3
+tap_class EditText 0; type_text "Sms Member"
+tap_class EditText 1; type_text "03007654321"
+hide_keyboard
+scroll_to "First fee paid" >/dev/null
+tap_contains "First fee paid"; sleep 1
+tap_text "Save member"; sleep 3
+expect "added as member #2" 8 "a new member is told their number"
+tap_text "Home"; sleep 3
+scroll_tap "Send reminders"; sleep 3
+expect "Sms Member #2" 8 "the unpaid member is waiting for a reminder"
+expect "by SMS" 5 "Send all by SMS is offered"
+shot e2e-10-sms-queue
+tap_contains "by SMS"; sleep 2
+expect "Send 1 SMS" 8 "SMS sending asks first"
+shot e2e-10-sms-confirm
+tap_text "Send 1 SMS"; sleep 10
+if has_text "All 1 sent"; then pass "the reminder went out by SMS"; else fail "the reminder went out by SMS"; fi
+shot e2e-10-sms-done
+tap_text "OK"; sleep 2
+expect "All caught up" 8 "a member reminded by SMS leaves the list"
+back
+alive || fail "app died during the SMS checks"

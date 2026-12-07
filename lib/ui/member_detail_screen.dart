@@ -97,8 +97,10 @@ class MemberDetailScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(m.name, style: BasaltType.display.copyWith(color: p.text, fontSize: 24)),
-              if (m.member.phone.isNotEmpty)
-                Text(m.member.phone, style: BasaltType.body.copyWith(color: p.textMuted)),
+              Text(
+                [if (m.idLabel.isNotEmpty) 'Member ${m.idLabel}', if (m.member.phone.isNotEmpty) m.member.phone].join(' · '),
+                style: BasaltType.body.copyWith(color: p.textMuted),
+              ),
               const SizedBox(height: Gap.xs + 2),
               Wrap(
                 spacing: Gap.xs + 2,
@@ -238,7 +240,7 @@ class MemberDetailScreen extends StatelessWidget {
           InfoLine('Plan', d.planName ?? 'Custom'),
           InfoLine('Fee', m.member.planMonths == 1 ? '${app.money(m.member.fee)} a month' : '${app.money(m.member.fee)} / ${monthsLabel(m.member.planMonths)}'),
           if (!m.isInactive) InfoLine('Next fee due', longDate(m.due), valueColor: statusColor(context, m)),
-          InfoLine('Paid until', longDate(m.paidUntil)),
+          InfoLine('Paid until', m.neverPaid ? 'No payment yet' : longDate(m.paidUntil), valueColor: m.neverPaid ? context.basalt.warning : null),
           InfoLine('Joined', longDate(tryParseYmd(m.member.joinedOn) ?? m.today)),
           if (m.birthday != null) InfoLine('Birthday', DateFormat('d MMMM').format(m.birthday!)),
         ],

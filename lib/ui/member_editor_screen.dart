@@ -86,8 +86,23 @@ class _MemberEditorScreenState extends State<MemberEditorScreen> {
       BToast.show(context, 'Enter the fee as a number.');
       return;
     }
-    setState(() => _busy = true);
     final repo = context.app.repo;
+    if (_isNew) {
+      final wanted = _name.text.trim().toLowerCase();
+      final same = (await repo.members()).where((x) => x.name.trim().toLowerCase() == wanted).toList();
+      if (!mounted) return;
+      if (same.isNotEmpty) {
+        final who = same.map((x) => x.code > 0 ? '${x.name} #${x.code}' : x.name).join(', ');
+        final go = await bConfirm(
+          context,
+          title: 'Add another ${_name.text.trim()}?',
+          message: 'You already have $who. The new member gets their own number, so you can tell them apart.',
+          confirmLabel: 'Add anyway',
+        );
+        if (!go || !mounted) return;
+      }
+    }
+    setState(() => _busy = true);
     final saved = await attempt(context, () async {
       if (_isNew) {
         return repo.addMember(
@@ -118,8 +133,13 @@ class _MemberEditorScreenState extends State<MemberEditorScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (saved != null) {
+      final added = _isNew ? await repo.member(saved) : null;
+      if (!mounted) return;
       Navigator.of(context).pop(saved);
-      BToast.show(context, _isNew ? '${_name.text.trim()} added' : 'Changes saved');
+      BToast.show(
+        context,
+        !_isNew ? 'Changes saved' : (added != null && added.code > 0 ? '${added.name} added as member #${added.code}' : '${_name.text.trim()} added'),
+      );
     }
   }
 

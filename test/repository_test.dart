@@ -181,4 +181,12 @@ void main() {
     await repo.deleteExpense(nov.single.id);
     expect((await repo.allExpenses()).map((e) => e.category), ['Electricity']);
   });
+
+  test('every member gets the next member number', () async {
+    final a = await repo.addMember(name: 'Ali Khan', fee: 1000, joinedOn: today());
+    final b = await repo.addMember(name: 'Ali Khan', fee: 1000, joinedOn: today());
+    final codes = [(await repo.member(a))!.code, (await repo.member(b))!.code];
+    expect(codes[1], codes[0] + 1);
+    expect(codes[0], greaterThan(0));
+  });
 }

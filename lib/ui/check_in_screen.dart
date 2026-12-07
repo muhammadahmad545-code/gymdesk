@@ -29,7 +29,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
     if (already) {
       BToast.show(
         context,
-        '${m.name} already checked in today',
+        '${m.nameWithId} already checked in today',
         actionLabel: 'Undo',
         onAction: () => app.repo.undoCheckIn(m.id, today()),
       );
@@ -38,7 +38,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
     final ok = await attempt(context, () => app.repo.checkIn(m.id));
     if (ok == null || !mounted) return;
     final extra = m.isOverdue ? ' · fee overdue by ${-m.daysUntilDue} days' : (m.isFrozen ? ' · membership is frozen' : '');
-    BToast.show(context, '${m.name} checked in$extra', actionLabel: 'Undo', onAction: () => app.repo.undoCheckIn(m.id, today()));
+    BToast.show(context, '${m.nameWithId} checked in$extra', actionLabel: 'Undo', onAction: () => app.repo.undoCheckIn(m.id, today()));
   }
 
   @override
@@ -59,7 +59,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, Gap.sm),
-                child: BSearchField(hint: 'Search name or phone', autofocus: true, onChanged: (v) => setState(() => _query = v)),
+                child: BSearchField(hint: 'Search name, number (#12) or phone', autofocus: true, onChanged: (v) => setState(() => _query = v)),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.sm),
@@ -85,7 +85,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
                           final done = d.checkedIn.contains(m.id);
                           return BListRow(
                             leading: Avatar(m.name, color: statusColor(context, m)),
-                            title: m.name,
+                            title: m.nameWithId,
                             subtitle: m.statusLine,
                             onTap: () => _checkIn(m, done),
                             trailing: done

@@ -58,7 +58,7 @@ class _MembersScreenState extends State<MembersScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: Gap.lg),
                     child: BSearchField(
                       controller: _search,
-                      hint: 'Search name or phone',
+                      hint: 'Search name, number (#12) or phone',
                       onChanged: (v) => setState(() => _query = v),
                     ),
                   ),
@@ -111,7 +111,7 @@ class _MembersScreenState extends State<MembersScreen> {
                               final color = statusColor(context, m);
                               return BListRow(
                                 leading: Avatar(m.name, color: color),
-                                title: m.name,
+                                title: m.nameWithId,
                                 subtitle: [if (m.member.phone.isNotEmpty) m.member.phone, m.statusLine].join(' · '),
                                 trailing: BBadge(m.badge, color: color),
                                 onTap: () => openMember(context, m.id),

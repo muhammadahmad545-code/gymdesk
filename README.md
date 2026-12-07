@@ -8,6 +8,15 @@ Everything lives on the phone: no account, no server and no internet needed, exc
 or to download an app update from GitHub.
 
 
+## What's new in 2.5
+
+- **Member numbers:** every member gets a short number (#1, #2, …), shown next to their name everywhere. Search by number (`12` or `#12`) at the front desk, so two members called Ali Khan are never mixed up. Adding someone whose name already exists asks first. Existing members are numbered oldest first.
+- **No more "paid until yesterday" for new members:** a member who has not paid yet shows *No payment yet · first fee due today* and an *Unpaid* badge.
+- **Send all by SMS:** *Send reminders* can now send every reminder automatically by SMS from your SIM, one after another, with a progress bar and a list of anything that failed. WhatsApp still opens chat by chat (WhatsApp does not let any app send by itself); after each one a clear dialog in the middle of the screen asks whether it was sent.
+- **Messages use the full name and member number** (`{name}`, `{id}`). **Urdu messages read correctly:** English names, amounts and the gym name stay in place inside the Urdu sentence, and dates use Urdu month names.
+- **Undo messages leave by themselves** after 5 seconds and can be swiped away left or right.
+- **Payments for any number of months** (1 to 36), not only 1, 3, 6 or 12. Receipts show the member number.
+
 ## What's new in 2.4
 
 - **Today's report:** Home → *Today's report* shows active members, expired memberships, fees due today, expiring this week, pending payments, money collected today and this month, check-ins and new members. **Share report** sends it to WhatsApp or any app. The daily notification now carries the same counts and opens the report when tapped.

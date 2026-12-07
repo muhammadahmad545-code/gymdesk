@@ -8,6 +8,7 @@ import 'package:gymdesk/services/reminders.dart';
 MemberView _member(String name, DateTime due, DateTime now, {String status = 'active', String? frozen}) => MemberView(
       Member(
         id: name,
+        code: 7,
         name: name,
         phone: '',
         notes: '',

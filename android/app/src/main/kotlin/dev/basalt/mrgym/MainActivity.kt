@@ -16,6 +16,14 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
   private var channel: MethodChannel? = null
   private var pendingAction: String? = null
+  private var pendingPermission: MethodChannel.Result? = null
+
+  override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    if (requestCode != SMS_REQUEST) return
+    pendingPermission?.success(grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED)
+    pendingPermission = null
+  }
 
   override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
     super.configureFlutterEngine(flutterEngine)
@@ -31,6 +39,27 @@ class MainActivity : FlutterActivity() {
           "updateWidget" -> {
             GymWidget.save(this@MainActivity, call.argument<String>("json") ?: "{}")
             result.success(null)
+          }
+          "smsStatus" -> result.success(
+            when {
+              !SmsSender.canSendSms(this@MainActivity) -> "unsupported"
+              SmsSender.hasPermission(this@MainActivity) -> "granted"
+              else -> "denied"
+            }
+          )
+          "requestSms" -> {
+            if (SmsSender.hasPermission(this@MainActivity)) {
+              result.success(true)
+            } else {
+              pendingPermission?.success(false)
+              pendingPermission = result
+              if (Build.VERSION.SDK_INT >= 23) requestPermissions(arrayOf(android.Manifest.permission.SEND_SMS), SMS_REQUEST)
+            }
+          }
+          "sendSms" -> {
+            val phone = call.argument<String>("phone") ?: ""
+            val text = call.argument<String>("text") ?: ""
+            SmsSender.send(this@MainActivity, phone, text) { error -> runOnUiThread { result.success(error) } }
           }
           else -> result.notImplemented()
         }
@@ -69,5 +98,6 @@ class MainActivity : FlutterActivity() {
   companion object {
     const val CHANNEL = "dev.basalt.gymdesk/quick"
     const val EXTRA_ACTION = "gymdesk.action"
+    const val SMS_REQUEST = 7301
   }
 }

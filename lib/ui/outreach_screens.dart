@@ -8,6 +8,7 @@ import '../domain/dates.dart';
 import '../domain/member_view.dart';
 import '../domain/outreach.dart';
 import '../services/contact.dart';
+import '../services/sms.dart';
 import 'common.dart';
 import 'home_screen.dart' show openMember;
 import 'live.dart';
@@ -186,7 +187,7 @@ class ReportScreen extends StatelessWidget {
         for (final m in list)
           BListRow(
             leading: Avatar(m.name, size: 36, color: statusColor(context, m)),
-            title: m.name,
+            title: m.nameWithId,
             subtitle: '${m.statusLine} · ${app.money(m.member.fee)}',
             dense: true,
             onTap: () => openMember(context, m.id),
@@ -221,14 +222,19 @@ class _QueueItem {
 }
 
 class _ReminderQueueScreenState extends State<ReminderQueueScreen> with WidgetsBindingObserver {
+  /// The WhatsApp message the owner is sending right now (one by one).
   _QueueItem? _awaiting;
-  bool _confirm = false;
-  bool _running = false;
+  List<_QueueItem> _rest = const [];
+  bool _asking = false;
+  SmsStatus _sms = SmsStatus.unsupported;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    Sms.status().then((s) {
+      if (mounted) setState(() => _sms = s);
+    });
   }
 
   @override
@@ -240,7 +246,7 @@ class _ReminderQueueScreenState extends State<ReminderQueueScreen> with WidgetsB
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Back from WhatsApp: ask whether the message went out, so the log stays accurate.
-    if (state == AppLifecycleState.resumed && _awaiting != null && !_confirm) setState(() => _confirm = true);
+    if (state == AppLifecycleState.resumed && _awaiting != null && !_asking) _askSent();
   }
 
   List<_QueueItem> _items(Outreach o) {
@@ -252,41 +258,137 @@ class _ReminderQueueScreenState extends State<ReminderQueueScreen> with WidgetsB
     ];
   }
 
-  Future<void> _open(_QueueItem item, Outreach o) async {
+  String _text(_QueueItem item, MessageTemplates templates) {
     final app = context.app;
-    final text = fillTemplate(o.templates.text(item.kind), gym: app.gym.value.name, m: item.member, amount: app.money(item.member.member.fee), days: item.days);
+    return fillTemplate(templates.text(item.kind), gym: app.gym.value.name, m: item.member, amount: app.money(item.member.member.fee), days: item.days);
+  }
+
+  // ------------------------------------------------------------------ WhatsApp, one by one
+
+  Future<void> _openWhatsApp(_QueueItem item, List<_QueueItem> rest, MessageTemplates templates) async {
+    final app = context.app;
     final ok = await attempt(context, () async {
-      await Contact.whatsApp(phone: item.member.member.phone, countryCode: app.gym.value.countryCode, message: text);
+      await Contact.whatsApp(phone: item.member.member.phone, countryCode: app.gym.value.countryCode, message: _text(item, templates));
       return true;
     });
-    if (ok == true && mounted) {
-      setState(() {
-        _awaiting = item;
-        _confirm = false;
-      });
-    } else if (mounted) {
-      setState(() => _running = false);
+    if (!mounted) return;
+    setState(() {
+      _awaiting = ok == true ? item : null;
+      _rest = ok == true ? rest : const [];
+    });
+  }
+
+  Future<void> _askSent() async {
+    final item = _awaiting;
+    if (item == null) return;
+    _asking = true;
+    final hasNext = _rest.isNotEmpty;
+    final answer = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Was the message sent?'),
+        content: Text('To ${item.member.nameWithId} on WhatsApp.${hasNext ? '\n\n${_rest.length} more after this one.' : ''}'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, 'no'), child: const Text('Not sent')),
+          if (hasNext) TextButton(onPressed: () => Navigator.pop(ctx, 'stop'), child: const Text('Sent, stop')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, hasNext ? 'next' : 'yes'), child: Text(hasNext ? 'Sent, next' : 'Sent')),
+        ],
+      ),
+    );
+    _asking = false;
+    if (!mounted) return;
+    final rest = _rest;
+    setState(() {
+      _awaiting = null;
+      _rest = const [];
+    });
+    if (answer == 'yes' || answer == 'next' || answer == 'stop') {
+      await context.app.repo.recordMessage(item.member.id, item.kind, dueRef: ymd(item.member.due));
+    }
+    if (answer == 'next' && rest.isNotEmpty && mounted) {
+      final templates = await context.app.repo.templates();
+      if (mounted) await _openWhatsApp(rest.first, rest.skip(1).toList(), templates);
     }
   }
 
-  Future<void> _sent(List<_QueueItem> items, Outreach o) async {
-    final item = _awaiting;
-    if (item == null) return;
-    await context.app.repo.recordMessage(item.member.id, item.kind, dueRef: ymd(item.member.due));
-    if (!mounted) return;
-    setState(() {
-      _awaiting = null;
-      _confirm = false;
-    });
-    if (_running) {
-      final next = items.where((i) => i.member.id != item.member.id && i.member.member.phone.trim().isNotEmpty).firstOrNull;
-      if (next != null) {
-        await _open(next, o);
-      } else {
-        setState(() => _running = false);
-        BToast.show(context, 'All reminders sent');
+  // ------------------------------------------------------------------ SMS, all at once
+
+  Future<void> _sendAllSms(List<_QueueItem> items, MessageTemplates templates) async {
+    final app = context.app;
+    if (_sms != SmsStatus.granted) {
+      final ok = await Sms.request();
+      if (!mounted) return;
+      setState(() => _sms = ok ? SmsStatus.granted : SmsStatus.denied);
+      if (!ok) {
+        BToast.show(context, 'Allow SMS for Gymdesk to send reminders automatically.');
+        return;
       }
     }
+    final go = await bConfirm(
+      context,
+      title: 'Send ${items.length} ${items.length == 1 ? 'reminder' : 'reminders'} by SMS?',
+      message: 'They go out from this phone\'s SIM right away, one after another, without opening any app. '
+          'Your SMS package or normal SMS charges apply.',
+      confirmLabel: 'Send ${items.length} SMS',
+    );
+    if (!go || !mounted) return;
+    final progress = ValueNotifier<(int, String)>((0, ''));
+    var stopped = false;
+    final failures = <String>[];
+    var sent = 0;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          title: const Text('Sending reminders'),
+          content: ValueListenableBuilder<(int, String)>(
+            valueListenable: progress,
+            builder: (_, v, _) => Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LinearProgressIndicator(value: items.isEmpty ? null : v.$1 / items.length),
+                const SizedBox(height: Gap.md),
+                Text('${v.$1} of ${items.length} done${v.$2.isEmpty ? '' : '\n${v.$2}'}'),
+              ],
+            ),
+          ),
+          actions: [TextButton(onPressed: () => stopped = true, child: const Text('Stop'))],
+        ),
+      ),
+    );
+    for (final item in items) {
+      if (stopped) break;
+      progress.value = (progress.value.$1, 'Sending to ${item.member.nameWithId}…');
+      final error = await Sms.send(phone: item.member.member.phone, countryCode: app.gym.value.countryCode, text: _text(item, templates));
+      if (error == null) {
+        sent++;
+        await app.repo.recordMessage(item.member.id, item.kind, dueRef: ymd(item.member.due));
+      } else {
+        failures.add('${item.member.nameWithId}: $error');
+      }
+      progress.value = (progress.value.$1 + 1, '');
+    }
+    if (!mounted) return;
+    Navigator.of(context, rootNavigator: true).pop();
+    progress.dispose();
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(failures.isEmpty ? 'All $sent sent' : 'Sent $sent of ${items.length}'),
+        content: Text(
+          [
+            if (stopped) 'Stopped before the end. The rest are still in the list.',
+            if (failures.isNotEmpty) 'Not sent:\n${failures.join('\n')}',
+            if (failures.isEmpty && !stopped) 'Each member got their reminder by SMS. They will not be reminded again for this fee.',
+          ].join('\n\n'),
+        ),
+        actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+      ),
+    );
   }
 
   @override
@@ -299,64 +401,40 @@ class _ReminderQueueScreenState extends State<ReminderQueueScreen> with WidgetsB
         final items = _items(o);
         final withPhone = items.where((i) => i.member.member.phone.trim().isNotEmpty).toList();
         final noPhone = items.where((i) => i.member.member.phone.trim().isEmpty).toList();
-        final awaiting = _awaiting;
-        Widget? bottom;
-        if (awaiting != null && _confirm) {
-          bottom = BCard(
-            borderColor: p.accent,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Did you send it to ${awaiting.member.name}?', style: BasaltType.bodyStrong.copyWith(color: p.text)),
-                const SizedBox(height: Gap.md),
-                Row(children: [
-                  Expanded(
-                    child: BButton(
-                      label: 'Not sent',
-                      variant: BButtonVariant.secondary,
+        final smsPossible = _sms != SmsStatus.unsupported;
+        final bottom = withPhone.isEmpty
+            ? null
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (smsPossible) ...[
+                    BButton(
+                      label: 'Send all ${withPhone.length} by SMS',
+                      icon: Icons.sms_outlined,
                       expand: true,
-                      onPressed: () => setState(() {
-                        _awaiting = null;
-                        _confirm = false;
-                        _running = false;
-                      }),
+                      onPressed: () => _sendAllSms(withPhone, o.templates),
                     ),
+                    const SizedBox(height: Gap.sm),
+                  ],
+                  BButton(
+                    label: 'One by one on WhatsApp',
+                    icon: Icons.chat_outlined,
+                    variant: smsPossible ? BButtonVariant.secondary : BButtonVariant.primary,
+                    expand: true,
+                    onPressed: () => _openWhatsApp(withPhone.first, withPhone.skip(1).toList(), o.templates),
                   ),
-                  const SizedBox(width: Gap.sm),
-                  Expanded(
-                    flex: 2,
-                    child: BButton(
-                      label: _running && withPhone.length > 1 ? 'Sent, next' : 'Sent',
-                      icon: Icons.check_rounded,
-                      expand: true,
-                      onPressed: () => _sent(items, o),
-                    ),
-                  ),
-                ]),
-              ],
-            ),
-          );
-        } else if (withPhone.isNotEmpty) {
-          bottom = BButton(
-            label: 'Send all ${withPhone.length} on WhatsApp',
-            icon: Icons.send_rounded,
-            expand: true,
-            onPressed: () {
-              setState(() => _running = true);
-              _open(withPhone.first, o);
-            },
-          );
-        }
+                ],
+              );
         return SubPage(
           title: title,
           bottom: bottom,
           actions: [
-            if (!widget.winBack)
-              IconButton(
-                tooltip: 'Reminder messages and schedule',
-                icon: const Icon(Icons.tune_rounded),
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TemplatesScreen())),
-              ),
+            IconButton(
+              tooltip: 'Reminder messages and schedule',
+              icon: const Icon(Icons.tune_rounded),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TemplatesScreen())),
+            ),
           ],
           children: [
             Text(
@@ -365,6 +443,15 @@ class _ReminderQueueScreenState extends State<ReminderQueueScreen> with WidgetsB
                   : _scheduleText(o.schedule),
               style: BasaltType.caption.copyWith(color: p.textMuted),
             ),
+            if (withPhone.isNotEmpty) ...[
+              const SizedBox(height: Gap.sm),
+              Text(
+                smsPossible
+                    ? 'SMS goes to everyone automatically. WhatsApp does not let any app send messages by itself, so for WhatsApp each chat opens with the message ready and you press Send.'
+                    : 'WhatsApp does not let any app send messages by itself, so each chat opens with the message ready and you press Send.',
+                style: BasaltType.caption.copyWith(color: p.textMuted),
+              ),
+            ],
             const SizedBox(height: Gap.md),
             if (items.isEmpty)
               BEmptyState(
@@ -377,17 +464,14 @@ class _ReminderQueueScreenState extends State<ReminderQueueScreen> with WidgetsB
                 for (final i in withPhone)
                   BListRow(
                     leading: Avatar(i.member.name, size: 36, color: statusColor(context, i.member)),
-                    title: i.member.name,
+                    title: i.member.nameWithId,
                     subtitle: _subtitle(i, o),
                     maxSubtitleLines: 2,
                     onTap: () => openMember(context, i.member.id),
                     trailing: IconButton(
                       tooltip: 'Send to ${i.member.name} on WhatsApp',
                       icon: Icon(Icons.chat_outlined, color: p.accent),
-                      onPressed: () {
-                        setState(() => _running = false);
-                        _open(i, o);
-                      },
+                      onPressed: () => _openWhatsApp(i, const [], o.templates),
                     ),
                   ),
               ]),
@@ -397,7 +481,7 @@ class _ReminderQueueScreenState extends State<ReminderQueueScreen> with WidgetsB
                 for (final i in noPhone)
                   BListRow(
                     leading: Avatar(i.member.name, size: 36, color: p.textFaint),
-                    title: i.member.name,
+                    title: i.member.nameWithId,
                     subtitle: 'Add a number to send messages',
                     chevron: true,
                     onTap: () => openMember(context, i.member.id),
