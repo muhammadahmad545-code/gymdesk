@@ -24,8 +24,9 @@ object SmsSender {
   fun hasPermission(context: Context): Boolean =
     Build.VERSION.SDK_INT < 23 || context.checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
 
+  /** Phones with a mobile radio can send SMS; tablets and Wi-Fi-only devices cannot. */
   fun canSendSms(context: Context): Boolean =
-    context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_MESSAGING)
+    context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)
 
   @Suppress("DEPRECATION")
   private fun manager(context: Context): SmsManager =

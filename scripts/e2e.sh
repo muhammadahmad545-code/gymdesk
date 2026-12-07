@@ -310,8 +310,8 @@ tap_class EditText 1; type_text "03007654321"
 hide_keyboard
 scroll_to "First fee paid" >/dev/null
 tap_contains "First fee paid"; sleep 1
-tap_text "Save member"; sleep 3
-expect "added as member #2" 8 "a new member is told their number"
+tap_text "Save member"; sleep 1
+expect "added as member #2" 3 "a new member is told their number"
 tap_text "Home"; sleep 3
 scroll_tap "Send reminders"; sleep 3
 expect "Sms Member #2" 8 "the unpaid member is waiting for a reminder"
