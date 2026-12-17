@@ -4,7 +4,8 @@ The main changes in each version of Gymdesk, newest first. Signed APKs are on th
 
 ## 2.5.1
 
-- **New icon:** a dumbbell with a tick, drawn for Gymdesk in the same style as the other Basalt apps. Nothing else changes, and your data stays as it is.
+- **New icon:** a dumbbell with a tick, drawn for Gymdesk in the same style as the other Basalt apps. Your data stays as it is.
+- **Cleaner screen edges:** no more grey strip behind the clock or black strip at the bottom on Android 14 and older; both now match the app's theme.
 
 ## 2.5
 
