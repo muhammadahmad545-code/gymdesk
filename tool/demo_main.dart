@@ -41,6 +41,9 @@ Future<void> main() async {
 
   runApp(GymdeskApp(boot: () async => services));
 
+  // The tab bar starts on Home, so switch only once it is on screen.
+  final shell = await _waitForShell();
+  if (!shell.mounted) return;
   Widget? page;
   switch (screen) {
     case 'members':
@@ -61,10 +64,7 @@ Future<void> main() async {
       page = const ExpensesScreen();
   }
   final open = page;
-  if (open != null) {
-    final shell = await _waitForShell();
-    if (shell.mounted) unawaited(Navigator.of(shell).push(MaterialPageRoute<void>(builder: (_) => open)));
-  }
+  if (open != null) unawaited(Navigator.of(shell).push(MaterialPageRoute<void>(builder: (_) => open)));
 }
 
 Future<BuildContext> _waitForShell() async {

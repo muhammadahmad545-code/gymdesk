@@ -7,6 +7,9 @@ mkdir -p "$OUT"
 adb wait-for-device
 adb install -r -g "$1"
 
+# A slow emulator may report that its own launcher is stuck; that pop-up would cover every picture.
+adb shell settings put global hide_error_dialogs 1
+
 # A gym is busiest in the evening: show today's date at 18:40.
 adb root >/dev/null; sleep 3; adb wait-for-device
 adb shell settings put global auto_time 0
@@ -29,6 +32,11 @@ snap() {
   adb shell am start -W -n "$PKG/.MainActivity" --es route "$2" >/dev/null
   sleep 10
   clean_bar; sleep 2
+  for i in 1 2 3; do
+    adb shell dumpsys window windows | grep -q "Application Not Responding" || break
+    [ "$i" = 3 ] && { echo "::error::a system pop-up covers $1"; exit 1; }
+    adb shell am force-stop com.google.android.apps.nexuslauncher; sleep 5
+  done
   adb exec-out screencap -p > "$OUT/$1.png"
 }
 
