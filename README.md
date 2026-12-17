@@ -17,7 +17,7 @@ Members, attendance, fees, reminders and profit, all stored on the phone and wor
 <img src="docs/screenshots/reminders.png" width="24%" alt="Everyone who needs a fee reminder today">
 <img src="docs/screenshots/analytics-dark.png" width="24%" alt="Analytics with profit and revenue by month, in the dark theme">
 </p>
-<p align="center"><sub>Real screens from an Android emulator, filled with a made-up gym. The phone's own top and bottom bars are cropped.</sub></p>
+<p align="center"><sub>Real screens from an Android emulator, filled with a made-up gym.</sub></p>
 
 ## Why it is interesting
 
