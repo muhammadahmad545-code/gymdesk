@@ -2,6 +2,11 @@
 
 The main changes in each version of Gymdesk, newest first. Signed APKs are on the [releases page](https://github.com/muhammadahmad545-code/gymdesk/releases).
 
+## 2.5.2
+
+- **More private:** members, phone numbers and payments are now left out of Android's own cloud backup, which could copy them to the phone's Google account. Gymdesk's password-protected backups are the way to keep a copy. Moving to a new phone by cable or Wi-Fi still brings the data along on Android 12 and newer.
+- **Analytics:** last month's total is no longer cut off, and amounts stay on one line.
+
 ## 2.5.1
 
 - **New icon:** a dumbbell with a tick, drawn for Gymdesk in the same style as the other Basalt apps. Your data stays as it is.

@@ -71,7 +71,7 @@ New versions are offered inside the app. See the [changelog](CHANGELOG.md) for w
 - Light, dark or system theme.
 
 The database itself is a normal SQLite file inside the app's private storage (it is not encrypted on
-the phone); backups are always encrypted.
+the phone). It is left out of Android's cloud backup, and Gymdesk's own backups are always encrypted.
 
 ## Stack
 

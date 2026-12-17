@@ -96,7 +96,7 @@ class AnalyticsScreen extends StatelessWidget {
                     value: app.money(thisMonth),
                     icon: Icons.payments_outlined,
                     color: p.success,
-                    hint: 'this month · last ${app.money(lastMonth)}',
+                    hint: 'last month ${app.money(lastMonth)}',
                   ),
                 ),
                 const SizedBox(width: Gap.md),
@@ -126,7 +126,8 @@ class AnalyticsScreen extends StatelessWidget {
                       children: [
                         Text(thisMonth - s.spent.last >= 0 ? 'Profit this month' : 'Loss this month', style: BasaltType.label.copyWith(color: p.textMuted)),
                         Text(app.money((thisMonth - s.spent.last).abs()), style: BasaltType.title.copyWith(color: p.text)),
-                        Text('Collected ${app.money(thisMonth)} · spent ${app.money(s.spent.last)}', style: BasaltType.caption.copyWith(color: p.textFaint)),
+                        // No-break spaces keep each amount with its word when the line wraps.
+                        Text('Collected\u00a0${app.money(thisMonth).replaceAll(' ', '\u00a0')} · spent\u00a0${app.money(s.spent.last).replaceAll(' ', '\u00a0')}', style: BasaltType.caption.copyWith(color: p.textFaint)),
                       ],
                     ),
                   ),

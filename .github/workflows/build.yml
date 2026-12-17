@@ -94,6 +94,21 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64,android-x64
 
+      - name: Check that the app's data stays out of Android's cloud backup
+        run: |
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
+          "$AAPT" dump xmltree --file AndroidManifest.xml build/app/outputs/flutter-apk/app-arm64-v8a-release.apk > "$RUNNER_TEMP/manifest.txt"
+          for RULE in fullBackupContent dataExtractionRules; do
+            grep -q "$RULE" "$RUNNER_TEMP/manifest.txt" || { echo "::error::$RULE is missing from the app"; exit 1; }
+          done
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          base = 'android/app/src/main/res/xml/'
+          need = {'root', 'file', 'database', 'sharedpref', 'external'}
+          for node in (ET.parse(base + 'backup_rules.xml').getroot(), ET.parse(base + 'data_extraction_rules.xml').getroot().find('cloud-backup')):
+              assert need == {e.get('domain') for e in node.findall('exclude')} and not node.findall('include'), node.tag
+          PY
+
       - name: Collect APKs
         run: |
           mkdir -p dist
